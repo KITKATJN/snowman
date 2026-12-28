@@ -30,7 +30,7 @@ back.
   `built-skipped-rolling`, `sent`, `image-saved`, `card-opened`, `card-reply`. The card text is never
   sent. Nothing is counted on localhost, from a file, or from test robots. Open the site once with
   `?notrack` to stop counting your own visits on that device (`?track` undoes it).
-  The intro shows the public count of `built` once it reaches 10.
+  The intro shows the public count of `built` once it reaches 100 (real people, no padding).
 
 ```
 index.html     page and screens

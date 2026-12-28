@@ -39,8 +39,9 @@
 
   const PART_ICONS = { hat: '🎩', scarf: '🧣', eyes: '👀', nose: '🥕', mouth: '😊', arms: '🖐️', buttons: '⚫', scene: '🌌' };
 
-  // The public counter stays hidden until this many people have built a snowman.
-  const COUNTER_MIN = 10;
+  // The public counter stays hidden until this many people have really built a snowman:
+  // a big number makes people want to join, a tiny one doesn't.
+  const COUNTER_MIN = 100;
 
   // Ball sizes during rolling, as a fraction of the field size.
   const ROLL = { start: 0.045, min: [0.13, 0.1, 0.075], max: [0.24, 0.2, 0.16], growth: 0.035, shrinkNext: 0.9 };

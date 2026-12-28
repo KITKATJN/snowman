@@ -54,7 +54,7 @@
    */
   Snow.fetchCount = function (name) {
     return fetch(GC + '/counter/' + encodeURIComponent(name) + '.json')
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.status === 404 ? { count: '0' } : r.ok ? r.json() : null)) // 404: nobody yet
       .then((data) => {
         if (!data) return null;
         const n = parseInt(String(data.count).replace(/\D/g, ''), 10);
