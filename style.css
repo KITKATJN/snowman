@@ -206,6 +206,16 @@ html, body {
   color: #fff;
   text-shadow: 0 2px 14px rgba(5, 12, 35, 0.55);
 }
+.intro-text .kicker {
+  display: inline-block;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-weight: 700;
+  font-size: 15px;
+  text-shadow: none;
+}
 .intro-text h1 { margin: 6px 0 8px; font-size: clamp(30px, 8vw, 46px); line-height: 1.05; font-weight: 900; }
 .intro-text p { margin: 0 auto; font-size: 18px; max-width: 22em; opacity: 0.95; }
 

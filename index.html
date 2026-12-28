@@ -4,13 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Снеговик-открытка ☃️</title>
-  <meta name="description" content="Слепи снеговика, наряди его и отправь другу как новогоднюю открытку. Build a snowman and send it to a friend as a New Year card.">
+  <meta name="description" content="Снега нет — не беда. Слепи снеговика, наряди его и отправь другу как новогоднюю открытку. Build a snowman and send it to a friend as a New Year card.">
   <meta name="theme-color" content="#0b1638">
-  <!-- Link previews in messengers. og:image must be a full address: set it once the game has its URL. -->
+  <!-- Link previews in messengers (Telegram, WhatsApp...). They need full addresses. -->
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kitkatjn.github.io/snowman/">
   <meta property="og:title" content="Тебе слепили снеговика ☃️">
-  <meta property="og:description" content="Открой открытку — и слепи своего в ответ.">
-  <meta property="og:image" content="og.jpg">
+  <meta property="og:description" content="Снега нет — держи снеговика. Открой открытку и слепи своего в ответ.">
+  <meta property="og:image" content="https://kitkatjn.github.io/snowman/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -27,6 +30,7 @@
     <!-- First screen -->
     <section id="intro" class="overlay" hidden>
       <div class="intro-text">
+        <p class="kicker" data-i18n="introKicker"></p>
         <h1 data-i18n="introTitle"></h1>
         <p data-i18n="introBody"></p>
       </div>

@@ -4,8 +4,9 @@
 
   const ru = {
     title: 'Снеговик-открытка',
+    introKicker: 'Снега нет — не беда ❄️',
     introTitle: 'Слепи снеговика',
-    introBody: 'Наряди его и отправь другу как новогоднюю открытку',
+    introBody: 'Наряди его и отправь тому, кому не хватает зимы',
     start: 'Начать лепить',
 
     stage0: 'Нижний ком',
@@ -98,8 +99,9 @@
 
   const en = {
     title: 'Snowman card',
+    introKicker: 'No snow outside? No problem ❄️',
     introTitle: 'Build a snowman',
-    introBody: 'Dress it up and send it to a friend as a New Year card',
+    introBody: 'Dress it up and send it to someone who misses winter',
     start: 'Start building',
 
     stage0: 'Bottom ball',

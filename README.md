@@ -1,5 +1,7 @@
 # ☃️ Snowman card · Снеговик-открытка
 
+**Play: https://kitkatjn.github.io/snowman/**
+
 Roll three snowballs with your finger, dress the snowman up, write a greeting and send it to a
 friend as a link. The friend watches the snowman build itself, reads the card, and can build one
 back.
@@ -43,10 +45,8 @@ python3 -m http.server 8000
 Then open http://localhost:8000. Opening `index.html` straight from the disk also works, but a
 shared link would then point to your disk, so test sharing on a real address.
 
-## Put it online for free (GitHub Pages)
+## Hosting
 
-1. Push this folder to a GitHub repository.
-2. Repository → **Settings → Pages** → Source: *Deploy from a branch*, branch `main`, folder `/`.
-3. After a minute the game is live at `https://<user>.github.io/<repo>/`.
-4. In `index.html`, change `og:image` to the full address (`https://<user>.github.io/<repo>/og.jpg`):
-   messengers need a full address to show the preview picture.
+The game is a static site on GitHub Pages (Settings → Pages → Deploy from a branch: `main`, `/`).
+Every push to `main` goes live in about a minute. If the address ever changes, update `og:url` and
+`og:image` in `index.html`: messengers need full addresses to show the preview picture.
