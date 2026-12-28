@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Снеговик-открытка ☃️</title>
+  <meta name="description" content="Слепи снеговика, наряди его и отправь другу как новогоднюю открытку. Build a snowman and send it to a friend as a New Year card.">
+  <meta name="theme-color" content="#0b1638">
+  <!-- Link previews in messengers. og:image must be a full address: set it once the game has its URL. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Тебе слепили снеговика ☃️">
+  <meta property="og:description" content="Открой открытку — и слепи своего в ответ.">
+  <meta property="og:image" content="og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" data-mode="intro">
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <header id="topbar" class="topbar" hidden>
+      <div class="brand"><span aria-hidden="true">☃️</span> <span data-i18n="title"></span></div>
+      <div class="progress" id="progress"></div>
+    </header>
+
+    <!-- First screen -->
+    <section id="intro" class="overlay" hidden>
+      <div class="intro-text">
+        <h1 data-i18n="introTitle"></h1>
+        <p data-i18n="introBody"></p>
+      </div>
+      <div class="intro-actions">
+        <button class="btn primary big" id="startBtn" type="button"><span aria-hidden="true">☃️</span> <span data-i18n="start"></span></button>
+      </div>
+    </section>
+
+    <!-- 1. Roll three snowballs -->
+    <section id="build" class="panel" hidden>
+      <p class="hint" id="buildHint" aria-live="polite"></p>
+      <div class="row">
+        <button class="btn ghost" id="restartBtn" type="button" data-i18n="restart"></button>
+        <button class="btn primary" id="placeBtn" type="button" data-i18n="place" disabled></button>
+      </div>
+      <button class="link" id="skipBtn" type="button" data-i18n="skip"></button>
+    </section>
+
+    <!-- 2. Dress it up -->
+    <section id="dress" class="panel" hidden>
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="chips" id="options"></div>
+      <div class="row">
+        <button class="btn ghost" id="randomBtn" type="button"><span aria-hidden="true">🎲</span> <span data-i18n="random"></span></button>
+        <button class="btn primary" id="toMessageBtn" type="button"><span data-i18n="next"></span> →</button>
+      </div>
+    </section>
+
+    <!-- 3. Write the greeting and send -->
+    <section id="message" class="panel sheet" hidden>
+      <label class="field">
+        <span data-i18n="toLabel"></span>
+        <input id="toInput" type="text" autocomplete="off" data-i18n-placeholder="toPlaceholder">
+      </label>
+      <label class="field">
+        <span data-i18n="msgLabel"></span>
+        <textarea id="msgInput" rows="2"></textarea>
+      </label>
+      <div class="chips scroll" id="suggestions"></div>
+      <label class="field">
+        <span data-i18n="fromLabel"></span>
+        <input id="fromInput" type="text" autocomplete="off" data-i18n-placeholder="fromPlaceholder">
+      </label>
+      <div class="link-box" id="linkBox" hidden><span></span><input type="text" readonly></div>
+      <button class="btn primary big" id="sendBtn" type="button"><span aria-hidden="true">💌</span> <span data-i18n="send"></span></button>
+      <div class="row">
+        <button class="btn ghost" id="backBtn" type="button">← <span data-i18n="back"></span></button>
+        <button class="btn ghost" id="imageBtn" type="button"><span aria-hidden="true">🖼️</span> <span data-i18n="saveImage"></span></button>
+      </div>
+      <button class="link" id="previewBtn" type="button" data-i18n="preview"></button>
+    </section>
+
+    <!-- What the friend sees when they open the link -->
+    <section id="card" class="overlay" hidden>
+      <div class="card-text">
+        <p class="card-to" id="cardTo"></p>
+        <p class="card-msg" id="cardMsg"></p>
+        <p class="card-from" id="cardFrom"></p>
+      </div>
+      <div class="card-actions">
+        <button class="btn primary big" id="makeOwnBtn" type="button"><span aria-hidden="true">☃️</span> <span data-i18n="makeOwn"></span></button>
+        <button class="link" id="backToEditBtn" type="button" data-i18n="backToEdit" hidden></button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
