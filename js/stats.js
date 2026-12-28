@@ -1,14 +1,27 @@
 // Anonymous statistics with GoatCounter: no cookies, no personal data, no third-party script.
 // Each event is one tiny image request: https://www.goatcounter.com/help/pixel
-// Nothing is sent from localhost, from a file on disk, from automated browsers, or with ?notrack.
+// Nothing is sent from localhost, from a file on disk, or from automated browsers.
+// Open the site once with ?notrack to stop counting your own visits on that device
+// (it's remembered), and with ?track to count them again.
 (function () {
   const Snow = (window.Snow = window.Snow || {});
   const GC = 'https://kitkajn.goatcounter.com';
+  const KEY = 'snowman-notrack';
+
+  function remembered() {
+    try {
+      if (/[?&]notrack\b/.test(location.search)) localStorage.setItem(KEY, '1');
+      if (/[?&]track\b/.test(location.search)) localStorage.removeItem(KEY);
+      return localStorage.getItem(KEY) === '1';
+    } catch (e) {
+      return /[?&]notrack\b/.test(location.search); // storage blocked: only this visit
+    }
+  }
 
   const off =
     location.protocol === 'file:' ||
     /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname) ||
-    /[?&]notrack\b/.test(location.search);
+    remembered();
 
   function send(params) {
     if (off) return;

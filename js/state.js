@@ -69,9 +69,9 @@
     }
   };
 
-  /** The page address without any old card, plus this card. */
+  /** The page address plus this card. Drops ?lang and ?notrack: the friend gets their own. */
   Snow.makeLink = function (snowman) {
-    const base = location.href.split('#')[0];
+    const base = location.href.split(/[?#]/)[0];
     return base + '#c=' + Snow.encode(snowman);
   };
 

@@ -27,7 +27,8 @@ back.
 - **Anonymous stats** with [GoatCounter](https://www.goatcounter.com) (`js/stats.js`): no cookies,
   no third-party script, one tiny image request per event. Events: `built`,
   `built-skipped-rolling`, `sent`, `image-saved`, `card-opened`, `card-reply`. The card text is never
-  sent. Nothing is counted on localhost, from a file, from test robots, or with `?notrack`.
+  sent. Nothing is counted on localhost, from a file, or from test robots. Open the site once with
+  `?notrack` to stop counting your own visits on that device (`?track` undoes it).
   The intro shows the public count of `built` once it reaches 10.
 
 ```
