@@ -219,6 +219,19 @@ html, body {
 .intro-text h1 { margin: 6px 0 8px; font-size: clamp(30px, 8vw, 46px); line-height: 1.05; font-weight: 900; }
 .intro-text p { margin: 0 auto; font-size: 18px; max-width: 22em; opacity: 0.95; }
 
+.counter {
+  display: inline-block;
+  margin: 12px auto 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 15px;
+  text-shadow: none;
+}
+.counter.small { margin: 2px 0 0; padding: 5px 12px; font-size: 13px; background: rgba(255, 255, 255, 0.85); }
+
 .card-text {
   background: rgba(255, 255, 255, 0.9);
   color: var(--ink);

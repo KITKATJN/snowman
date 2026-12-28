@@ -29,11 +29,16 @@
     cardTo: $('#cardTo'),
     cardMsg: $('#cardMsg'),
     cardFrom: $('#cardFrom'),
+    introCounter: $('#introCounter'),
+    cardCounter: $('#cardCounter'),
     backToEditBtn: $('#backToEditBtn'),
     toast: $('#toast'),
   };
 
   const PART_ICONS = { hat: '🎩', scarf: '🧣', eyes: '👀', nose: '🥕', mouth: '😊', arms: '🖐️', buttons: '⚫', scene: '🌌' };
+
+  // The public counter stays hidden until this many people have built a snowman.
+  const COUNTER_MIN = 10;
 
   // Ball sizes during rolling, as a fraction of the field size.
   const ROLL = { start: 0.045, min: [0.13, 0.1, 0.075], max: [0.24, 0.2, 0.16], growth: 0.035, shrinkNext: 0.9 };
@@ -87,6 +92,7 @@
     snowman = card;
     preview = false;
     openCard();
+    Snow.track('card-opened');
     return true;
   }
 
@@ -116,6 +122,7 @@
 
   $('#startBtn').addEventListener('click', () => startBuild(true));
   $('#makeOwnBtn').addEventListener('click', () => {
+    if (!preview) Snow.track('card-reply'); // a friend builds one back: the card spread
     clearHash();
     preview = false;
     startBuild(true);
@@ -244,6 +251,8 @@
   $('#skipBtn').addEventListener('click', () => finishBuild(null));
 
   function finishBuild(radii) {
+    Snow.track('built');
+    if (!radii) Snow.track('built-skipped-rolling');
     if (radii) {
       snowman.sizes = [
         100,
@@ -365,6 +374,7 @@
     if (navigator.share) {
       try {
         await navigator.share({ title: t('shareTitle'), text: t('shareText'), url });
+        Snow.track('sent');
         return;
       } catch (e) {
         if (e && e.name === 'AbortError') return; // the user closed the share sheet
@@ -372,6 +382,7 @@
     }
     try {
       await navigator.clipboard.writeText(url);
+      Snow.track('sent');
       toast(t('copied'));
     } catch (e) {
       ui.linkBox.hidden = false;
@@ -392,6 +403,7 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: t('shareTitle') });
+          Snow.track('image-saved');
           return;
         } catch (e) {
           if (e && e.name === 'AbortError') return;
@@ -404,6 +416,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      Snow.track('image-saved');
       toast(t('imageSaved'));
     }, 'image/png');
   });
@@ -576,8 +589,22 @@
     for (const el of [ui.topbar, ui.introText, ui.build, ui.dress, ui.message, ui.card, ui.cardText]) ro.observe(el);
   }
   window.addEventListener('hashchange', openFromHash);
+  Snow.trackView();
   if (!openFromHash()) setMode('intro');
   requestAnimationFrame(frame);
+  showCounter();
+
+  /** "1 234 уже слепили снеговика", once there are enough to be worth showing. */
+  function showCounter() {
+    Snow.fetchCount('built').then((n) => {
+      if (n === null || n < COUNTER_MIN) return;
+      ui.introCounter.textContent = '☃️ ' + Snow.tCount('counterIntro', n);
+      ui.cardCounter.textContent = Snow.tCount('counterCard', n);
+      ui.introCounter.hidden = false;
+      ui.cardCounter.hidden = false;
+      updateArea();
+    });
+  }
 
   // For tests and the console: Snow.debug.state()
   Snow.debug = {

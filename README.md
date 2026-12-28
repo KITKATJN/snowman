@@ -24,6 +24,11 @@ back.
 - **Safe with strangers' links.** Card links are untrusted input: they are validated and
   clamped, and the text is inserted with `textContent`, never as HTML.
 - **Russian and English**, chosen from the browser language (`?lang=en` / `?lang=ru` to force).
+- **Anonymous stats** with [GoatCounter](https://www.goatcounter.com) (`js/stats.js`): no cookies,
+  no third-party script, one tiny image request per event. Events: `built`,
+  `built-skipped-rolling`, `sent`, `image-saved`, `card-opened`, `card-reply`. The card text is never
+  sent. Nothing is counted on localhost, from a file, from test robots, or with `?notrack`.
+  The intro shows the public count of `built` once it reaches 10.
 
 ```
 index.html     page and screens
@@ -31,6 +36,7 @@ style.css      layout and look
 js/i18n.js     texts in ru / en
 js/state.js    snowman data and the link format
 js/draw.js     all drawing: scene, snowman, rolling ball, falling snow
+js/stats.js    anonymous counting with GoatCounter
 js/app.js      screens, input, rolling physics, sharing, picture export
 ```
 

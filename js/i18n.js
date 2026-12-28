@@ -95,6 +95,8 @@
     backToEdit: '← Назад к открытке',
     brokenLink: 'Открытка не открылась — похоже, ссылка обрезалась. Зато можно слепить своего!',
     imageFooter: 'Слепи своего снеговика ☃️',
+    counterIntro: '{n} уже слепили снеговика',
+    counterCard: 'Уже {n} слепили своего — присоединяйся!',
   };
 
   const en = {
@@ -190,6 +192,10 @@
     backToEdit: '← Back to your card',
     brokenLink: 'This card didn’t open — the link looks cut off. But you can build your own!',
     imageFooter: 'Build your own snowman ☃️',
+    counterIntroOne: '{n} person built a snowman',
+    counterIntro: '{n} people built a snowman',
+    counterCardOne: '{n} person built one — join in!',
+    counterCard: '{n} people built one — join in!',
   };
 
   const forced = new URLSearchParams(location.search).get('lang');
@@ -208,6 +214,12 @@
       for (const name of Object.keys(vars)) text = text.split('{' + name + '}').join(String(vars[name]));
     }
     return text;
+  };
+
+  /** t() with a count: picks the "One" form in English and formats the number for the language. */
+  Snow.tCount = function (key, n) {
+    const one = Snow.lang === 'en' && n === 1 && dict[key + 'One'] !== undefined;
+    return Snow.t(one ? key + 'One' : key, { n: n.toLocaleString(Snow.lang === 'ru' ? 'ru-RU' : 'en-US') });
   };
 
   /** The New Year being celebrated: in December that's next year. */
