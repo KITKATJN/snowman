@@ -33,6 +33,8 @@
     cardCounter: $('#cardCounter'),
     backToEditBtn: $('#backToEditBtn'),
     toast: $('#toast'),
+    langSelect: $('#langSelect'),
+    langCurrent: $('#langCurrent'),
   };
 
   const PART_ICONS = { hat: '🎩', scarf: '🧣', eyes: '👀', nose: '🥕', mouth: '😊', arms: '🖐️', buttons: '⚫', scene: '🌌' };
@@ -110,11 +112,15 @@
     updateArea();
   }
 
-  function openCard() {
+  function fillCard() {
     ui.cardTo.textContent = snowman.to ? t('cardToName', { name: snowman.to }) : t('cardToNobody');
     ui.cardMsg.textContent = snowman.msg || t('sug0', { year: Snow.newYear() });
     ui.cardFrom.textContent = snowman.from ? t('cardFrom', { name: snowman.from }) : '';
     ui.cardFrom.hidden = !snowman.from;
+  }
+
+  function openCard() {
+    fillCard();
     ui.backToEditBtn.hidden = !preview;
     setMode('card');
     dropStart = time + 0.3; // the snowman builds itself in front of the friend
@@ -582,6 +588,7 @@
 
   applyTexts();
   buildTabs();
+  setupLanguages();
   resize();
   window.addEventListener('resize', resize);
   if (window.ResizeObserver) {
@@ -595,13 +602,50 @@
   showCounter();
 
   /** "1 234 уже слепили снеговика", once there are enough to be worth showing. */
+  let builtCount = null;
   function showCounter() {
     Snow.fetchCount('built').then((n) => {
       if (n === null || n < COUNTER_MIN) return;
-      ui.introCounter.textContent = '☃️ ' + Snow.tCount('counterIntro', n);
-      ui.cardCounter.textContent = Snow.tCount('counterCard', n);
-      ui.introCounter.hidden = false;
-      ui.cardCounter.hidden = false;
+      builtCount = n;
+      renderCounter();
+    });
+  }
+  function renderCounter() {
+    if (builtCount === null) return;
+    ui.introCounter.textContent = '☃️ ' + Snow.tCount('counterIntro', builtCount);
+    ui.cardCounter.textContent = Snow.tCount('counterCard', builtCount);
+    ui.introCounter.hidden = false;
+    ui.cardCounter.hidden = false;
+    updateArea();
+  }
+
+  // ---------- Language switcher ----------
+
+  function setupLanguages() {
+    ui.langSelect.textContent = '';
+    for (const [code, name] of Snow.LANGS) {
+      const option = document.createElement('option');
+      option.value = code;
+      option.textContent = name;
+      ui.langSelect.appendChild(option);
+    }
+    ui.langSelect.value = Snow.lang;
+    ui.langCurrent.textContent = '🌐 ' + Snow.lang.toUpperCase();
+    ui.langSelect.addEventListener('change', () => {
+      const oldDefault = t('sug0', { year: Snow.newYear() });
+      Snow.setLang(ui.langSelect.value, true);
+      ui.langCurrent.textContent = '🌐 ' + Snow.lang.toUpperCase();
+      // Re-draw every text on screen in the new language, keeping what the user made.
+      applyTexts();
+      buildTabs();
+      renderOptions();
+      renderCounter();
+      if (mode === 'build') updateBuildUi();
+      if (mode === 'card') fillCard();
+      if (ui.msgInput.value === oldDefault) {
+        ui.msgInput.value = t('sug0', { year: Snow.newYear() });
+        syncMessage();
+      }
       updateArea();
     });
   }

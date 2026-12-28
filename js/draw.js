@@ -584,17 +584,25 @@
   function drawScarf(ctx, g, kind) {
     if (kind === 'none') return;
     const [color, dark] = SCARF[kind];
-    const r = g.r3, y = g.y3 + r * 0.86, x = g.cx;
-    const halfW = r * 1.02, h = r * 0.34;
+    const r = g.r3, x = g.cx;
+    // The neck is where the head circle crosses the body circle: wrap the scarf right there,
+    // only a little wider than the snowman at that height, so nothing sticks out.
+    const d = g.y2 - g.y3;
+    const a = Math.max(r * 0.4, Math.min(r * 0.95, (d * d + g.r3 * g.r3 - g.r2 * g.r2) / (2 * d)));
+    const y = g.y3 + a;
+    const neck = Math.sqrt(Math.max(0, r * r - a * a));
+    const halfW = neck * 1.14 + r * 0.05, h = r * 0.3;
+    const sag = h * 0.35; // the band curves around the round neck
     const band = new Path2D();
-    band.moveTo(x - halfW, y - h * 0.45);
-    band.quadraticCurveTo(x, y + h * 0.15, x + halfW, y - h * 0.45);
-    band.lineTo(x + halfW * 0.98, y + h * 0.5);
-    band.quadraticCurveTo(x, y + h * 1.15, x - halfW * 0.98, y + h * 0.5);
+    band.moveTo(x - halfW, y - h * 0.5);
+    band.quadraticCurveTo(x, y - h * 0.5 + sag * 2, x + halfW, y - h * 0.5);
+    band.quadraticCurveTo(x + halfW + h * 0.32, y + sag * 0.3, x + halfW * 0.97, y + h * 0.5);
+    band.quadraticCurveTo(x, y + h * 0.5 + sag * 2, x - halfW * 0.97, y + h * 0.5);
+    band.quadraticCurveTo(x - halfW - h * 0.32, y + sag * 0.3, x - halfW, y - h * 0.5);
     band.closePath();
     // The hanging end
     const tail = new Path2D();
-    const tx = x + r * 0.42, ty = y + h * 0.3, tl = Math.max(g.r2 * 0.7, r * 0.9), tw = r * 0.34;
+    const tx = x + halfW * 0.5, ty = y + h * 0.35, tl = Math.max(g.r2 * 0.7, r * 0.9), tw = r * 0.32;
     tail.moveTo(tx - tw * 0.5, ty);
     tail.lineTo(tx + tw * 0.5, ty);
     tail.lineTo(tx + tw * 0.75, ty + tl);
