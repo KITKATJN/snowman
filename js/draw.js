@@ -12,14 +12,35 @@
     };
   }
 
-  function layer(w, h, dpr) {
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(w * dpr));
-    c.height = Math.max(1, Math.round(h * dpr));
+  /**
+   * An off-screen canvas to draw into once and copy every frame. Pass the previous one to reuse
+   * it: phones have little memory for canvases, and allocating new ones over and over makes the
+   * browser throw their pictures away.
+   */
+  function layer(w, h, dpr, old) {
+    const c = old ? old.canvas : document.createElement('canvas');
+    const cw = Math.max(1, Math.round(w * dpr)), ch = Math.max(1, Math.round(h * dpr));
+    if (c.width !== cw || c.height !== ch) {
+      c.width = cw;
+      c.height = ch;
+    }
     const x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalAlpha = 1;
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, cw, ch);
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { canvas: c, ctx: x };
   }
+
+  /** True if the browser dropped this canvas's picture (it does that when memory is low). */
+  function lost(l) {
+    return !l || (typeof l.ctx.isContextLost === 'function' && l.ctx.isContextLost());
+  }
+  Snow.canvasLost = (ctx) => typeof ctx.isContextLost === 'function' && ctx.isContextLost();
+
+  // Backgrounds are soft: they don't need the screen's full sharpness, and this saves memory.
+  const cacheDpr = (dpr) => Math.min(dpr, 1.5);
 
   const PALETTES = {
     night: {
@@ -47,21 +68,23 @@
   /**
    * o = { w, h, dpr, scene, horizon, groundY, areaTop, t }
    * horizon: where the snowy ground starts; groundY: where the snowman stands.
+   * cache: pass your own object to draw elsewhere (the picture export) without disturbing the screen's.
    */
-  Snow.drawScene = function (ctx, o) {
+  Snow.drawScene = function (ctx, o, cache = sceneCache) {
     const key = [o.w, o.h, o.dpr, o.scene, Math.round(o.horizon), Math.round(o.groundY), Math.round(o.areaTop)].join('|');
-    if (sceneCache.key !== key) buildSceneLayers(o, key);
-    ctx.drawImage(sceneCache.back.canvas, 0, 0, o.w, o.h);
+    if (cache.key !== key || lost(cache.back) || lost(cache.front)) buildSceneLayers(o, key, cache);
+    ctx.drawImage(cache.back.canvas, 0, 0, o.w, o.h);
     if (o.scene === 'aurora') drawAurora(ctx, o);
-    ctx.drawImage(sceneCache.front.canvas, 0, 0, o.w, o.h);
-    drawTreeLights(ctx, o);
+    ctx.drawImage(cache.front.canvas, 0, 0, o.w, o.h);
+    drawTreeLights(ctx, o, cache);
   };
 
-  function buildSceneLayers(o, key) {
+  function buildSceneLayers(o, key, cache) {
     const p = Snow.palette(o.scene);
     const { w, h } = o;
-    const back = layer(w, h, o.dpr);
-    const front = layer(w, h, o.dpr);
+    const dpr = cacheDpr(o.dpr);
+    const back = layer(w, h, dpr, cache.back);
+    const front = layer(w, h, dpr, cache.front);
     const rnd = seeded(7);
 
     // Sky
@@ -99,7 +122,7 @@
         b.fillRect(0, 0, w, h);
         // Cut the crescent on its own small canvas, so the sky and glow behind stay intact.
         const size = Math.ceil(mr * 2 + 4);
-        const moon = layer(size, size, o.dpr);
+        const moon = layer(size, size, dpr);
         moon.ctx.fillStyle = '#fff4d6';
         circle(moon.ctx, size / 2, size / 2, mr);
         moon.ctx.globalCompositeOperation = 'destination-out';
@@ -154,12 +177,12 @@
     const tall = Math.max(60, (o.groundY - o.areaTop) * 0.7);
     const tx = Math.min(w * 0.11, 90);
     const tree = drawBigTree(f, tx, o.groundY - tall * 0.02, tall, p);
-    sceneCache.lights = tree.lights;
-    sceneCache.star = tree.star;
+    cache.lights = tree.lights;
+    cache.star = tree.star;
 
-    sceneCache.key = key;
-    sceneCache.back = back;
-    sceneCache.front = front;
+    cache.key = key;
+    cache.back = back;
+    cache.front = front;
   }
 
   function fir(c, x, base, halfW, height) {
@@ -218,10 +241,10 @@
 
   const LIGHT_COLORS = ['#ff5a5a', '#ffd84d', '#6df0a8', '#55c8ff', '#ff8fc0'];
 
-  function drawTreeLights(ctx, o) {
+  function drawTreeLights(ctx, o, cache) {
     const p = Snow.palette(o.scene);
-    for (let i = 0; i < sceneCache.lights.length; i++) {
-      const l = sceneCache.lights[i];
+    for (let i = 0; i < cache.lights.length; i++) {
+      const l = cache.lights[i];
       const twinkle = 0.55 + 0.45 * Math.sin(o.t * 2.4 + i * 1.7);
       const color = LIGHT_COLORS[l.color % LIGHT_COLORS.length];
       if (p.glow > 0.5) {
@@ -234,7 +257,7 @@
       circle(ctx, l.x, l.y, l.r);
     }
     ctx.globalAlpha = 1;
-    const s = sceneCache.star;
+    const s = cache.star;
     if (s) {
       if (p.glow > 0.5) {
         const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 4);
@@ -819,8 +842,8 @@
 
   Snow.drawField = function (ctx, w, h, dpr) {
     const key = w + '|' + h + '|' + dpr;
-    if (fieldCache.key !== key) {
-      const l = layer(w, h, dpr);
+    if (fieldCache.key !== key || lost(fieldCache.layer)) {
+      const l = layer(w, h, Math.min(dpr, 1), fieldCache.layer);
       const g = l.ctx.createLinearGradient(0, 0, w, h);
       g.addColorStop(0, '#f4f8fd');
       g.addColorStop(1, '#e1ebf6');

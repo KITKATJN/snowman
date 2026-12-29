@@ -181,15 +181,27 @@
     updateBuildUi();
   }
 
-  /** keep: copy the old trail (after a resize) instead of starting with clean snow. */
+  /**
+   * Clean snow for the trail. keep: copy the old trail over (after a resize).
+   * The same canvas is reused when the size hasn't changed, to spare the phone's memory.
+   */
   function newTrail(keep) {
+    const tdpr = Math.min(dpr, 1.5); // the trail is soft, it doesn't need full sharpness
+    const tw = Math.max(1, Math.round(W * tdpr)), th = Math.max(1, Math.round(H * tdpr));
+    if (trail && !keep && trail.width === tw && trail.height === th && !Snow.canvasLost(trail.getContext('2d'))) {
+      const t0 = trail.getContext('2d');
+      t0.setTransform(1, 0, 0, 1, 0, 0);
+      t0.clearRect(0, 0, tw, th);
+      t0.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+      return;
+    }
     const old = trail;
     trail = document.createElement('canvas');
-    trail.width = Math.max(1, Math.round(W * dpr));
-    trail.height = Math.max(1, Math.round(H * dpr));
+    trail.width = tw;
+    trail.height = th;
     const tctx = trail.getContext('2d');
-    if (keep && old) tctx.drawImage(old, 0, 0, trail.width, trail.height);
-    tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (keep && old) tctx.drawImage(old, 0, 0, tw, th);
+    tctx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
   }
 
   function updateBall(dt) {
@@ -491,7 +503,7 @@
     const groundY = textTop - 30;
     const areaTop = 80;
     const scene = Snow.lookName(snowman, 'scene');
-    Snow.drawScene(x, { w, h, dpr: 1, scene, horizon: groundY - 170, groundY, areaTop, t: 1.2 });
+    Snow.drawScene(x, { w, h, dpr: 1, scene, horizon: groundY - 170, groundY, areaTop, t: 1.2 }, {});
     const cx = w * 0.55;
     const R = Snow.fitSnowman(snowman.sizes, groundY - areaTop, 2 * Math.min(cx, w - cx) * 0.95);
     Snow.drawSnowman(x, { cx, groundY, R, snowman, t: 0.3 });
@@ -545,7 +557,7 @@
   // ---------- Layout, drawing loop ----------
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 2); // sharper than 2x isn't visible, but costs memory
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = Math.round(W * dpr);
@@ -585,9 +597,17 @@
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += dt;
+    // Start every frame from a solid colour: even if the phone drops a cached picture,
+    // nothing from the previous frame can show through or smear.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = mode === 'build' ? '#e9f0f8' : '#0b1638';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     if (mode === 'build') {
+      if (Snow.canvasLost(trail.getContext('2d'))) newTrail(false); // dropped by the browser: clean snow
       updateBall(dt);
       Snow.drawField(ctx, W, H, dpr);
       ctx.drawImage(trail, 0, 0, W, H);
