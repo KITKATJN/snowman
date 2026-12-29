@@ -23,7 +23,7 @@
     <canvas id="scene" aria-hidden="true"></canvas>
 
     <header id="topbar" class="topbar" hidden>
-      <div class="brand"><span aria-hidden="true">☃️</span> <span data-i18n="title"></span></div>
+      <button class="pill-btn" id="newBtn" type="button"><span aria-hidden="true">☃️</span> <span data-i18n="newSnowman"></span></button>
       <div class="progress" id="progress"></div>
     </header>
 
@@ -52,7 +52,11 @@
 
     <!-- 2. Dress it up -->
     <section id="dress" class="panel" hidden>
-      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="scroller">
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <button class="scroll-hint left" type="button" tabindex="-1" aria-hidden="true"><span>‹</span></button>
+        <button class="scroll-hint right" type="button" tabindex="-1" aria-hidden="true"><span>›</span></button>
+      </div>
       <div class="chips" id="options"></div>
       <div class="row">
         <button class="btn ghost" id="randomBtn" type="button"><span aria-hidden="true">🎲</span> <span data-i18n="random"></span></button>
@@ -70,7 +74,11 @@
         <span data-i18n="msgLabel"></span>
         <textarea id="msgInput" rows="2"></textarea>
       </label>
-      <div class="chips scroll" id="suggestions"></div>
+      <div class="scroller">
+        <div class="chips scroll" id="suggestions"></div>
+        <button class="scroll-hint left" type="button" tabindex="-1" aria-hidden="true"><span>‹</span></button>
+        <button class="scroll-hint right" type="button" tabindex="-1" aria-hidden="true"><span>›</span></button>
+      </div>
       <label class="field">
         <span data-i18n="fromLabel"></span>
         <input id="fromInput" type="text" autocomplete="off" data-i18n-placeholder="fromPlaceholder">

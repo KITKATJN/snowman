@@ -53,7 +53,11 @@
   let preview = false; // card opened by the sender to check it
   let time = 0, last = performance.now();
   let dropStart = -10; // when the balls started falling into place
-  let wiggleStart = -10;
+  let action = null; // what the snowman is doing right now: { name, start, dur }
+  let nextActionAt = 0; // when it does something by itself next
+  let nextBlinkAt = 2;
+  let landedFor = null; // the build whose landing jump was already done
+  let blinkStart = -10;
   let lastGeometry = null;
   let flakes = [];
   let area = { top: 0, bottom: 0 };
@@ -272,6 +276,7 @@
     setMode('dress');
     renderOptions();
     dropStart = time;
+    nudgeTabs();
   }
 
   // Pointer input: works for touch, mouse and pen.
@@ -279,8 +284,8 @@
     if (mode === 'build') {
       canvas.setPointerCapture(e.pointerId);
       roll.target = { x: e.clientX, y: e.clientY };
-    } else if ((mode === 'card' || mode === 'intro' || mode === 'dress') && hitSnowman(e.clientX, e.clientY)) {
-      wiggleStart = time;
+    } else if (mode !== 'build' && hitSnowman(e.clientX, e.clientY)) {
+      startAction(pickAction()); // poke it and it does a trick
       buzz(12);
     }
   });
@@ -296,6 +301,51 @@
     if (!g) return false;
     return x > g.cx - g.r1 * 1.1 && x < g.cx + g.r1 * 1.1 && y > g.top && y < g.groundY;
   }
+
+  // ---------- Scrollable rows: arrows show there is more ----------
+
+  function setupScroller(row) {
+    const box = row.parentElement;
+    const left = box.querySelector('.scroll-hint.left');
+    const right = box.querySelector('.scroll-hint.right');
+    const update = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      left.classList.toggle('show', row.scrollLeft > 4);
+      right.classList.toggle('show', max > 4 && row.scrollLeft < max - 4);
+    };
+    row.addEventListener('scroll', update, { passive: true });
+    left.addEventListener('click', () => row.scrollBy({ left: -row.clientWidth * 0.6, behavior: 'smooth' }));
+    right.addEventListener('click', () => row.scrollBy({ left: row.clientWidth * 0.6, behavior: 'smooth' }));
+    if (window.ResizeObserver) new ResizeObserver(update).observe(row);
+    return update;
+  }
+  const updateTabsHint = setupScroller(ui.tabs);
+  const updateSuggestionsHint = setupScroller(ui.suggestions);
+
+  /** The first time the dress-up row appears, it slides a little to show it scrolls. */
+  let nudged = false;
+  function nudgeTabs() {
+    if (nudged) return;
+    nudged = true;
+    setTimeout(() => {
+      if (mode !== 'dress' || ui.tabs.scrollLeft > 0 || ui.tabs.scrollWidth <= ui.tabs.clientWidth) return;
+      ui.tabs.scrollTo({ left: 90, behavior: 'smooth' });
+      setTimeout(() => ui.tabs.scrollTo({ left: 0, behavior: 'smooth' }), 650);
+    }, 2300);
+  }
+
+  // ---------- "New snowman": back to the start screen ----------
+
+  $('#newBtn').addEventListener('click', () => {
+    const started = mode !== 'build' || roll.stage > 0 || roll.r > ROLL.start * rollBase * 1.3;
+    if (started && !window.confirm(t('newConfirm'))) return;
+    clearHash();
+    preview = false;
+    snowman = Snow.newSnowman();
+    action = null;
+    dropStart = time;
+    setMode('intro');
+  });
 
   // ---------- Dress up ----------
 
@@ -319,6 +369,7 @@
   }
 
   function renderOptions() {
+    requestAnimationFrame(updateTabsHint);
     for (const tab of ui.tabs.children) {
       const active = tab.dataset.part === part;
       tab.classList.toggle('active', active);
@@ -341,7 +392,7 @@
   $('#randomBtn').addEventListener('click', () => {
     Snow.randomLook(snowman);
     renderOptions();
-    wiggleStart = time;
+    startAction('wiggle');
   });
 
   $('#toMessageBtn').addEventListener('click', () => {
@@ -351,6 +402,7 @@
     ui.linkBox.hidden = true;
     syncMessage();
     setMode('message');
+    requestAnimationFrame(updateSuggestionsHint);
   });
 
   // ---------- Message and sharing ----------
@@ -548,19 +600,91 @@
       const horizon = groundY - Math.min(90, (groundY - area.top) * 0.28);
       Snow.drawScene(ctx, { w: W, h: H, dpr, scene, horizon, groundY, areaTop: area.top, t: time });
       const cx = W < 600 ? W * 0.56 : W / 2;
+      // 10% headroom, so jumps and tricks stay on screen.
       const R = Math.min(
-        Snow.fitSnowman(snowman.sizes, groundY - area.top - 4, 2 * Math.min(cx, W - cx) * 0.95),
+        Snow.fitSnowman(snowman.sizes, (groundY - area.top - 4) * 0.9, 2 * Math.min(cx, W - cx) * 0.95),
         H * 0.2
       );
       const since = time - dropStart;
       const drop = [0, 1, 2].map((i) => (since - i * 0.32) / 0.7);
       const itemsAlpha = clamp((since - 1.45) / 0.4, 0, 1);
-      const ws = time - wiggleStart;
-      const wiggle = ws < 1.2 ? Math.sin(ws * 18) * 0.09 * Math.exp(-ws * 3) : 0;
-      lastGeometry = Snow.drawSnowman(ctx, { cx, groundY, R, snowman, t: time, drop, itemsAlpha, wiggle });
+      // Once it has landed, the snowman jumps for joy, then does a trick every few seconds.
+      if (since > 1.9 && landedFor !== dropStart) {
+        landedFor = dropStart;
+        startAction('hop');
+      }
+      if (since > 2.5 && !action && time >= nextActionAt) startAction(pickAction());
+      const { pose, wiggle } = currentPose(R);
+      lastGeometry = Snow.drawSnowman(ctx, { cx, groundY, R, snowman, t: time, drop, itemsAlpha, wiggle, pose });
       Snow.drawFlakes(ctx, flakes, W, H, dt);
     }
     requestAnimationFrame(frame);
+  }
+
+  // ---------- The snowman's tricks ----------
+
+  const ACTIONS = { hop: 0.8, wiggle: 1.1, apart: 1.6, hat: 1.4, sneeze: 1.6, hooray: 1.3 };
+
+  /** A random trick that makes sense for this snowman (no hat tipping without a hat). */
+  function pickAction() {
+    const has = (part) => Snow.lookName(snowman, part) !== 'none';
+    const list = ['hop', 'wiggle', 'apart'];
+    if (has('hat')) list.push('hat');
+    if (has('nose')) list.push('sneeze');
+    if (has('arms')) list.push('hooray');
+    const choices = list.filter((name) => !action || name !== action.name);
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+
+  function startAction(name) {
+    action = { name, start: time, dur: ACTIONS[name] };
+    nextActionAt = time + ACTIONS[name] + 4 + Math.random() * 4;
+  }
+
+  /** How the snowman is posed right now: see Snow.drawSnowman for the meaning of each value. */
+  function currentPose(R) {
+    const pose = {};
+    let wiggle = 0;
+    if (time >= nextBlinkAt) {
+      blinkStart = time;
+      nextBlinkAt = time + 2.5 + Math.random() * 3.5;
+    }
+    const b = (time - blinkStart) / 0.18;
+    if (b >= 0 && b <= 1) pose.blink = Math.sin(Math.PI * b);
+    if (!action) return { pose, wiggle };
+    const p = (time - action.start) / action.dur;
+    if (p >= 1) {
+      action = null;
+      return { pose, wiggle };
+    }
+    const bump = Math.sin(Math.PI * p);
+    switch (action.name) {
+      case 'hop': // two little jumps
+        pose.hop = Math.abs(Math.sin(Math.PI * 2 * p)) * R * (p < 0.5 ? 0.22 : 0.12);
+        break;
+      case 'wiggle': {
+        const s = time - action.start;
+        wiggle = Math.sin(s * 18) * 0.09 * Math.exp(-s * 3);
+        break;
+      }
+      case 'apart': // pops apart for a second, then drops back together
+        pose.apart = p < 0.25 ? Math.sin((p / 0.25) * Math.PI / 2) : p < 0.5 ? 1 : 1 - Snow.easeOutBounce((p - 0.5) / 0.5);
+        break;
+      case 'hat': // raises the hat in greeting
+        pose.hatLift = bump;
+        pose.tilt = bump * 0.08;
+        break;
+      case 'sneeze': // "achoo!": the carrot flies off and lands back
+        pose.tilt = p < 0.2 ? -Math.sin((p / 0.2) * Math.PI) * 0.18 : 0;
+        pose.nose = clamp((p - 0.15) / 0.85, 0, 1);
+        pose.blink = p > 0.1 && p < 0.35 ? 1 : pose.blink;
+        break;
+      case 'hooray': // both arms up and a small jump
+        pose.armsUp = bump;
+        pose.hop = Math.max(0, Math.sin(Math.PI * 2 * p)) * R * 0.1;
+        break;
+    }
+    return { pose, wiggle };
   }
 
   // ---------- Small helpers ----------
@@ -654,5 +778,7 @@
   // For tests and the console: Snow.debug.state()
   Snow.debug = {
     state: () => ({ mode, snowman, roll: { stage: roll.stage, r: roll.r, radii: roll.radii.slice() } }),
+    play: (name) => startAction(name),
+    action: () => action && action.name,
   };
 })();

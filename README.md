@@ -18,6 +18,9 @@ back.
 - **Drawn in code.** Everything on screen is drawn with the Canvas 2D API (`js/draw.js`):
   snowballs, hats, scarves, the tree, the moon, the northern lights. There are no image files
   except the link preview, so the game loads instantly even on mobile data.
+- **Alive.** The snowman blinks, jumps for joy once it's built, and every few seconds (or when you
+  poke it) does a trick: hops, wiggles, pops apart and drops back together, raises its hat,
+  sneezes its carrot off, or throws its arms up.
 - **Phone first.** Touch, mouse and pen all work through Pointer Events. "Send" opens the
   phone's share sheet (Telegram, WhatsApp…) or copies the link. "Save picture" makes a
   1080×1350 image for Stories or a chat.

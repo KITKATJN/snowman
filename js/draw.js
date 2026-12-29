@@ -299,7 +299,10 @@
   };
 
   /**
-   * o = { cx, groundY, R, snowman, t, wiggle (radians), drop: [0..1]×3, itemsAlpha }
+   * o = { cx, groundY, R, snowman, t, wiggle (radians), drop: [0..1]×3, itemsAlpha, pose }
+   * pose (all optional, 0 = still): hop (px up), apart (0..1, the balls float apart),
+   * hatLift (0..1), nose (0..1, the carrot flies off and back), blink (0..1),
+   * armsUp (0..1), tilt (extra head tilt, radians).
    */
   Snow.drawSnowman = function (ctx, o) {
     const s = o.snowman;
@@ -308,6 +311,10 @@
     const drop = o.drop || [1, 1, 1];
     const fall = (i) => -(1 - easeOutBounce(clamp01(drop[i]))) * (o.groundY + g.r1 * 4);
     const itemsAlpha = o.itemsAlpha === undefined ? 1 : o.itemsAlpha;
+    const pose = o.pose || {};
+    const hop = pose.hop || 0;
+    const midUp = -(pose.apart || 0) * g.r2 * 0.4; // body floats up a little,
+    const headUp = midUp - (pose.apart || 0) * g.r3 * 0.6; // the head a bit more
 
     ctx.save();
     if (o.wiggle) {
@@ -316,43 +323,47 @@
       ctx.translate(-g.cx, -g.groundY);
     }
 
-    // Shadow on the snow
-    ctx.fillStyle = 'rgba(60,90,140,0.22)';
+    // Shadow on the snow: smaller while the snowman is in the air
+    const air = clamp01(1 - hop / (g.r1 * 1.2));
+    ctx.fillStyle = 'rgba(60,90,140,' + (0.22 * (0.5 + 0.5 * air)).toFixed(3) + ')';
     ctx.beginPath();
-    ctx.ellipse(g.cx, g.groundY - g.r1 * 0.02, g.r1 * 1.05 * clamp01(drop[0] * 1.2), g.r1 * 0.16, 0, 0, TAU);
+    ctx.ellipse(g.cx, g.groundY - g.r1 * 0.02, g.r1 * 1.05 * clamp01(drop[0] * 1.2) * (0.75 + 0.25 * air), g.r1 * 0.16, 0, 0, TAU);
     ctx.fill();
 
+    ctx.translate(0, -hop);
     const look = (part) => Snow.lookName(s, part);
 
     ctx.globalAlpha = itemsAlpha;
-    if (itemsAlpha > 0) drawArms(ctx, g, look('arms'), o.t);
+    if (itemsAlpha > 0) drawArms(ctx, g, look('arms'), o.t, pose.armsUp || 0, midUp);
     ctx.globalAlpha = 1;
 
     if (drop[0] > 0) ball(ctx, g.cx, g.y1 + fall(0), g.r1, tone, 11);
-    if (drop[1] > 0) ball(ctx, g.cx, g.y2 + fall(1), g.r2, tone, 23);
+    if (drop[1] > 0) ball(ctx, g.cx, g.y2 + fall(1) + midUp, g.r2, tone, 23);
 
     ctx.globalAlpha = itemsAlpha;
-    if (itemsAlpha > 0) drawButtons(ctx, g, look('buttons'));
+    if (itemsAlpha > 0) drawButtons(ctx, g, look('buttons'), midUp);
     ctx.globalAlpha = 1;
 
     // The head tilts a little, as if alive.
-    const tilt = Math.sin(o.t * 1.3) * 0.035;
+    const tilt = Math.sin(o.t * 1.3) * 0.035 + (pose.tilt || 0);
     ctx.save();
-    ctx.translate(g.cx, g.y3 + g.r3 * 0.8 + fall(2));
+    ctx.translate(g.cx, g.y3 + g.r3 * 0.8 + fall(2) + headUp);
     ctx.rotate(tilt);
     ctx.translate(-g.cx, -(g.y3 + g.r3 * 0.8));
     if (drop[2] > 0) ball(ctx, g.cx, g.y3, g.r3, tone, 37);
     ctx.globalAlpha = itemsAlpha;
     if (itemsAlpha > 0) {
       drawScarf(ctx, g, look('scarf'));
-      drawFace(ctx, g, look('eyes'), look('nose'), look('mouth'));
-      drawHat(ctx, g, look('hat'));
+      drawFace(ctx, g, look('eyes'), look('nose'), look('mouth'), pose);
+      drawHat(ctx, g, look('hat'), pose.hatLift || 0);
     }
     ctx.restore();
 
     ctx.restore();
     return g;
   };
+
+  Snow.easeOutBounce = (x) => easeOutBounce(clamp01(x));
 
   function ball(ctx, x, y, r, tone, seed) {
     const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r);
@@ -375,13 +386,16 @@
     }
   }
 
-  function drawArms(ctx, g, kind, t) {
+  /** armsUp 0..1 raises both arms ("hooray!"); dy moves them with the body. */
+  function drawArms(ctx, g, kind, t, armsUp, dy) {
     if (kind === 'none') return;
     const len = g.r2 * 1.45;
-    const y = g.y2 - g.r2 * 0.15;
-    const left = { x: g.cx - g.r2 * 0.82, y, a: Math.PI + 0.38 };
-    const right = { x: g.cx + g.r2 * 0.82, y, a: -0.38 };
-    if (kind === 'wave') right.a = -1.05 + Math.sin(t * 5) * 0.32;
+    const y = g.y2 - g.r2 * 0.15 + dy;
+    const up = armsUp * 0.85;
+    const shake = armsUp * Math.sin(t * 16) * 0.12;
+    const left = { x: g.cx - g.r2 * 0.82, y, a: Math.PI + 0.38 + up - shake };
+    const right = { x: g.cx + g.r2 * 0.82, y, a: -0.38 - up + shake };
+    if (kind === 'wave') right.a = -1.05 + Math.sin(t * 5) * 0.32 - armsUp * 0.25;
     for (const arm of [left, right]) {
       const end = stick(ctx, arm.x, arm.y, arm.a, len, Math.max(2, g.r2 * 0.075));
       if (kind === 'mittens') mitten(ctx, end.x, end.y, arm.a, g.r2 * 0.22);
@@ -428,11 +442,11 @@
     ctx.restore();
   }
 
-  function drawButtons(ctx, g, kind) {
+  function drawButtons(ctx, g, kind, dy) {
     if (kind === 'none') return;
     const r = g.r2 * 0.085;
     for (let i = 0; i < 3; i++) {
-      const y = g.y2 - g.r2 * 0.42 + i * g.r2 * 0.42;
+      const y = g.y2 - g.r2 * 0.42 + i * g.r2 * 0.42 + dy;
       if (kind === 'red') {
         ctx.fillStyle = '#e53935';
         circle(ctx, g.cx, y, r * 1.1);
@@ -452,7 +466,7 @@
     circle(ctx, x - r * 0.32, y - r * 0.32, r * 0.28);
   }
 
-  function drawFace(ctx, g, eyes, nose, mouth) {
+  function drawFace(ctx, g, eyes, nose, mouth, pose) {
     const x = g.cx, y = g.y3, r = g.r3;
     // Rosy cheeks
     ctx.fillStyle = 'rgba(255,120,140,0.22)';
@@ -461,6 +475,17 @@
 
     const ex = r * 0.34, ey = y - r * 0.16, s = r * 0.115;
     const left = x - ex, right = x + ex;
+    // Blinking squashes the open eyes for a moment.
+    const lid = 1 - 0.92 * clamp01(pose.blink || 0);
+    const squash = (fn) => {
+      if (lid >= 0.999) return fn();
+      ctx.save();
+      ctx.translate(0, ey);
+      ctx.scale(1, lid);
+      ctx.translate(0, -ey);
+      fn();
+      ctx.restore();
+    };
     const closedEye = (cx) => {
       ctx.strokeStyle = '#1d1f26';
       ctx.lineWidth = s * 0.55;
@@ -470,24 +495,28 @@
       ctx.stroke();
     };
     if (eyes === 'coal') {
-      coal(ctx, left, ey, s);
-      coal(ctx, right, ey, s);
+      squash(() => {
+        coal(ctx, left, ey, s);
+        coal(ctx, right, ey, s);
+      });
     } else if (eyes === 'cartoon') {
-      for (const cx of [left, right]) {
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#1d1f26';
-        ctx.lineWidth = s * 0.25;
-        ctx.beginPath();
-        ctx.ellipse(cx, ey, s * 1.45, s * 1.8, 0, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
-        coal(ctx, cx + s * 0.25, ey + s * 0.35, s * 0.85);
-      }
+      squash(() => {
+        for (const cx of [left, right]) {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#1d1f26';
+          ctx.lineWidth = s * 0.25;
+          ctx.beginPath();
+          ctx.ellipse(cx, ey, s * 1.45, s * 1.8, 0, 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+          coal(ctx, cx + s * 0.25, ey + s * 0.35, s * 0.85);
+        }
+      });
     } else if (eyes === 'happy') {
       closedEye(left);
       closedEye(right);
     } else if (eyes === 'wink') {
-      coal(ctx, left, ey, s);
+      squash(() => coal(ctx, left, ey, s));
       closedEye(right);
     } else if (eyes === 'glasses') {
       ctx.strokeStyle = '#111';
@@ -515,8 +544,16 @@
       }
     }
 
-    // Nose
+    // Nose. pose.nose 0..1: it pops off ("achoo!"), spins through the air and lands back.
     const nx = x + r * 0.02, ny = y + r * 0.1;
+    const flight = clamp01(pose.nose || 0);
+    ctx.save();
+    if (flight > 0) {
+      const k = Math.sin(Math.PI * flight);
+      ctx.translate(nx + k * r * 1.5, ny - k * r * 1.2);
+      ctx.rotate(flight * TAU * 2);
+      ctx.translate(-nx, -ny);
+    }
     if (nose === 'carrot' || nose === 'long') {
       const len = r * (nose === 'long' ? 1.15 : 0.62), half = r * 0.1;
       const grad = ctx.createLinearGradient(nx, ny - half, nx, ny + half);
@@ -546,6 +583,7 @@
       ctx.fillStyle = grad;
       circle(ctx, nx, ny, rn);
     }
+    ctx.restore();
 
     // Mouth
     if (mouth === 'smile') {
@@ -637,12 +675,13 @@
     }
   }
 
-  function drawHat(ctx, g, kind) {
+  /** lift 0..1: the snowman raises its hat in greeting. */
+  function drawHat(ctx, g, kind, lift) {
     if (kind === 'none') return;
     const x = g.cx, y = g.y3, r = g.r3;
     ctx.save();
-    ctx.translate(x, y - r * 0.7);
-    ctx.rotate(-0.1);
+    ctx.translate(x + lift * r * 0.25, y - r * 0.7 - lift * r * 0.75);
+    ctx.rotate(-0.1 - lift * 0.35);
     ctx.translate(-x, -(y - r * 0.7));
 
     if (kind === 'bucket') {

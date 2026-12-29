@@ -5,6 +5,8 @@
 
   const ru = {
     title: 'Снеговик-открытка',
+    newSnowman: 'Новый снеговик',
+    newConfirm: 'Начать нового снеговика? Этот пропадёт.',
     introKicker: 'Снега нет — не беда ❄️',
     introTitle: 'Слепи снеговика',
     introBody: 'Наряди его и отправь тому, кому не хватает зимы',
@@ -102,6 +104,8 @@
 
   const en = {
     title: 'Snowman card',
+    newSnowman: 'New snowman',
+    newConfirm: 'Start a new snowman? This one will be lost.',
     introKicker: 'No snow outside? No problem ❄️',
     introTitle: 'Build a snowman',
     introBody: 'Dress it up and send it to someone who misses winter',
@@ -201,6 +205,8 @@
 
   const de = {
     title: 'Schneemann-Karte',
+    newSnowman: 'Neuer Schneemann',
+    newConfirm: 'Einen neuen Schneemann anfangen? Dieser geht verloren.',
     introKicker: 'Kein Schnee? Kein Problem ❄️',
     introTitle: 'Bau einen Schneemann',
     introBody: 'Zieh ihn an und schick ihn jemandem, der den Winter vermisst',
@@ -300,6 +306,8 @@
 
   const es = {
     title: 'Tarjeta de muñeco de nieve',
+    newSnowman: 'Nuevo muñeco',
+    newConfirm: '¿Empezar un muñeco nuevo? Este se perderá.',
     introKicker: '¿Sin nieve? No pasa nada ❄️',
     introTitle: 'Haz un muñeco de nieve',
     introBody: 'Vístelo y envíaselo a alguien que echa de menos el invierno',

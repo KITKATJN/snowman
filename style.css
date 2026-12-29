@@ -48,6 +48,23 @@ html, body {
 }
 [data-mode="build"] .topbar { background: rgba(255, 255, 255, 0.6); color: var(--ink); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .brand { font-weight: 800; font-size: 17px; white-space: nowrap; }
+.pill-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  font: 800 14px var(--font);
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(5, 12, 35, 0.2);
+  cursor: pointer;
+}
+.pill-btn:active { transform: scale(0.97); }
 .progress { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
 .progress .dot {
   width: 14px; height: 14px; border-radius: 50%;
@@ -56,7 +73,7 @@ html, body {
 .progress .dot.done { background: currentColor; opacity: 0.9; }
 .progress .dot.current { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 122, 61, 0.35); border-color: var(--accent); }
 .progress .stage-label { margin-left: 4px; white-space: nowrap; }
-@media (max-width: 380px) { .brand span:last-child { display: none; } }
+@media (max-width: 360px) { .pill-btn span:last-child { display: none; } }
 [data-mode="dress"] .progress, [data-mode="message"] .progress { display: none; }
 
 /* ---------- Panels ---------- */
@@ -171,6 +188,31 @@ html, body {
   cursor: pointer;
 }
 .chip.selected { border-color: var(--accent); background: #fff3ec; color: var(--accent-dark); }
+
+/* Arrows on rows that scroll sideways, so it's clear there is more */
+.scroller { position: relative; margin: 0 -16px; }
+.scroller > .tabs, .scroller > .chips.scroll { margin: 0; }
+.scroll-hint {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 48px;
+  border: 0;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  font: 900 30px/1 var(--font);
+  color: var(--accent-dark);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  cursor: pointer;
+}
+.scroll-hint.show { opacity: 1; pointer-events: auto; }
+.scroll-hint.right { right: 0; justify-content: flex-end; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.97) 60%); }
+.scroll-hint.left { left: 0; justify-content: flex-start; background: linear-gradient(270deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.97) 60%); }
+.scroll-hint.right.show span { animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
 
 /* ---------- Message form ---------- */
 
@@ -304,5 +346,5 @@ html, body {
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn.pulse, .card-text { animation: none; }
+  .btn.pulse, .card-text, .scroll-hint span { animation: none !important; }
 }

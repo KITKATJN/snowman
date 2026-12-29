@@ -32,9 +32,14 @@
     return Snow.OPTIONS[part][snowman.look[part]] || Snow.OPTIONS[part][0];
   };
 
+  // Without these it doesn't look like a snowman any more; a hat and a scarf may be skipped.
+  const ALWAYS = ['eyes', 'nose', 'mouth', 'arms', 'buttons'];
+
   Snow.randomLook = function (snowman) {
     for (const part of Snow.PARTS) {
-      snowman.look[part] = Math.floor(Math.random() * Snow.OPTIONS[part].length);
+      let choices = Snow.OPTIONS[part].map((_, i) => i);
+      if (ALWAYS.includes(part)) choices = choices.filter((i) => Snow.OPTIONS[part][i] !== 'none');
+      snowman.look[part] = choices[Math.floor(Math.random() * choices.length)];
     }
   };
 
