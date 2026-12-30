@@ -18,6 +18,11 @@ back.
 - **Drawn in code.** Everything on screen is drawn with the Canvas 2D API (`js/draw.js`):
   snowballs, hats, scarves, the tree, the moon, the northern lights. There are no image files
   except the link preview, so the game loads instantly even on mobile data.
+- **Lots to wear.** 16 hats (from a bucket to a sombrero, ushanka, kokoshnik or viking helmet),
+  9 scarves, outfits (bow tie, poncho, flower lei, hero cape, tutu…), things to hold (broom,
+  sparkler, balloon, cocoa…), and 8 cities behind the snow: Paris, Barcelona, Berlin, London,
+  Moscow, Tokyo, New York and Rome (`js/wardrobe.js`, `js/cities.js`). Link indexes only ever grow
+  at the end, and old links (format version 1) still open.
 - **Alive.** The snowman blinks, jumps for joy once it's built, and every few seconds (or when you
   poke it) does a trick: hops, wiggles, pops apart and drops back together, raises its hat,
   sneezes its carrot off, or throws its arms up.
@@ -41,6 +46,8 @@ style.css      layout and look
 js/i18n.js     texts in ru / en / de / es
 js/state.js    snowman data and the link format
 js/draw.js     all drawing: scene, snowman, rolling ball, falling snow
+js/wardrobe.js extra hats, outfits and things to hold
+js/cities.js   city skylines with famous landmarks
 js/stats.js    anonymous counting with GoatCounter
 js/app.js      screens, input, rolling physics, sharing, picture export
 ```

@@ -46,17 +46,17 @@
     night: {
       sky: ['#081233', '#1c3466', '#2f4f8a'], hill: '#9db0d6', trees: '#18284d',
       ground: ['#d3def2', '#9fb4da'], snow: { hi: '#ffffff', mid: '#e8eefa', lo: '#a9bbdc' },
-      glow: 1,
+      glow: 1, city: { col: '#0a1230', win: '#ffd36b', far: '#34497d' },
     },
     day: {
       sky: ['#6fb1ee', '#a8d2f7', '#e2f1ff'], hill: '#e7eff8', trees: '#4c7d73',
       ground: ['#fbfdff', '#dce8f4'], snow: { hi: '#ffffff', mid: '#f2f7fc', lo: '#c4d4e6' },
-      glow: 0.35,
+      glow: 0.35, city: { col: '#8ea4c1', win: null, far: '#b8cbe1' },
     },
     aurora: {
       sky: ['#040b1c', '#0b2236', '#12384a'], hill: '#86a7b8', trees: '#0e2b36',
       ground: ['#c6dbe4', '#8eacbb'], snow: { hi: '#ffffff', mid: '#e5f1f4', lo: '#9fbdc8' },
-      glow: 1,
+      glow: 1, city: { col: '#06161f', win: '#ffd36b', far: '#24414f' },
     },
   };
   Snow.palette = (scene) => PALETTES[scene] || PALETTES.night;
@@ -66,12 +66,12 @@
   const sceneCache = { key: '', back: null, front: null, lights: [], star: null };
 
   /**
-   * o = { w, h, dpr, scene, horizon, groundY, areaTop, t }
+   * o = { w, h, dpr, scene, city, horizon, groundY, areaTop, t }
    * horizon: where the snowy ground starts; groundY: where the snowman stands.
    * cache: pass your own object to draw elsewhere (the picture export) without disturbing the screen's.
    */
   Snow.drawScene = function (ctx, o, cache = sceneCache) {
-    const key = [o.w, o.h, o.dpr, o.scene, Math.round(o.horizon), Math.round(o.groundY), Math.round(o.areaTop)].join('|');
+    const key = [o.w, o.h, o.dpr, o.scene, o.city || 'none', Math.round(o.horizon), Math.round(o.groundY), Math.round(o.areaTop)].join('|');
     if (cache.key !== key || lost(cache.back) || lost(cache.front)) buildSceneLayers(o, key, cache);
     ctx.drawImage(cache.back.canvas, 0, 0, o.w, o.h);
     if (o.scene === 'aurora') drawAurora(ctx, o);
@@ -86,6 +86,8 @@
     const back = layer(w, h, dpr, cache.back);
     const front = layer(w, h, dpr, cache.front);
     const rnd = seeded(7);
+    const city = o.city && o.city !== 'none' && Snow.CITIES && Snow.CITIES[o.city] ? o.city : null;
+    const skyX = city ? w * 0.36 : w * 0.8; // with a city, the sun or moon moves out of its way
 
     // Sky
     let b = back.ctx;
@@ -97,7 +99,7 @@
     b.fillRect(0, 0, w, h);
 
     if (o.scene === 'day') {
-      const sx = w * 0.8, sy = o.horizon * 0.25, sr = Math.min(w, h) * 0.06;
+      const sx = skyX, sy = o.horizon * 0.25, sr = Math.min(w, h) * 0.06;
       const glow = b.createRadialGradient(sx, sy, sr * 0.5, sx, sy, sr * 4);
       glow.addColorStop(0, 'rgba(255,250,225,0.9)');
       glow.addColorStop(1, 'rgba(255,250,225,0)');
@@ -114,7 +116,7 @@
       }
       if (o.scene === 'night') {
         // Crescent moon
-        const mx = w * 0.8, my = o.horizon * 0.22, mr = Math.min(w, h) * 0.05;
+        const mx = skyX, my = o.horizon * 0.22, mr = Math.min(w, h) * 0.05;
         const glow = b.createRadialGradient(mx, my, mr, mx, my, mr * 4);
         glow.addColorStop(0, 'rgba(255,244,214,0.35)');
         glow.addColorStop(1, 'rgba(255,244,214,0)');
@@ -131,8 +133,21 @@
       }
     }
 
-    // Front layer: hills, little trees, ground, the New Year tree.
+    // Front layer: city or forest, hills, ground, the New Year tree.
     const f = front.ctx;
+    if (city) {
+      Snow.CITIES[city](f, {
+        w,
+        base: o.horizon - h * 0.02,
+        H: Math.max(80, (o.horizon - o.areaTop) * 0.78),
+        X: w < 600 ? w * 0.8 : w * 0.74,
+        col: p.city.col,
+        win: p.city.win,
+        far: p.city.far,
+        night: o.scene !== 'day',
+        rnd: seeded(77),
+      });
+    }
     // Far hill
     f.fillStyle = p.hill;
     f.beginPath();
@@ -145,10 +160,10 @@
     f.lineTo(0, o.horizon + 2);
     f.closePath();
     f.fill();
-    // Distant fir trees
+    // Distant fir trees (only without a city)
     f.fillStyle = p.trees;
     const treeRnd = seeded(42);
-    for (let x = -10; x < w + 10; x += 14 + treeRnd() * 34) {
+    for (let x = -10; !city && x < w + 10; x += 14 + treeRnd() * 34) {
       const base = o.horizon - h * 0.03 - Math.sin(x * 0.012 + 1.3) * h * 0.018;
       const th = h * (0.025 + treeRnd() * 0.04);
       fir(f, x, base, th * 0.55, th);
@@ -355,16 +370,33 @@
 
     ctx.translate(0, -hop);
     const look = (part) => Snow.lookName(s, part);
+    const W = Snow.WARDROBE || { outfits: {}, hands: {} };
+    const outfit = W.outfits[look('outfit')];
+    const held = W.hands[look('hand')];
 
     ctx.globalAlpha = itemsAlpha;
-    if (itemsAlpha > 0) drawArms(ctx, g, look('arms'), o.t, pose.armsUp || 0, midUp);
+    if (itemsAlpha > 0 && outfit && outfit.behind) outfit(ctx, g, o.t, midUp);
+    let hands = null;
+    if (itemsAlpha > 0) hands = drawArms(ctx, g, look('arms'), o.t, pose.armsUp || 0, midUp);
     ctx.globalAlpha = 1;
 
     if (drop[0] > 0) ball(ctx, g.cx, g.y1 + fall(0), g.r1, tone, 11);
     if (drop[1] > 0) ball(ctx, g.cx, g.y2 + fall(1) + midUp, g.r2, tone, 23);
 
     ctx.globalAlpha = itemsAlpha;
-    if (itemsAlpha > 0) drawButtons(ctx, g, look('buttons'), midUp);
+    if (itemsAlpha > 0) {
+      drawButtons(ctx, g, look('buttons'), midUp);
+      if (outfit && !outfit.behind) {
+        ctx.save();
+        outfit(ctx, g, o.t, midUp);
+        ctx.restore();
+      }
+      if (held && hands) {
+        ctx.save();
+        held(ctx, hands.left, g.r2 * 1.3, o.t);
+        ctx.restore();
+      }
+    }
     ctx.globalAlpha = 1;
 
     // The head tilts a little, as if alive.
@@ -411,7 +443,7 @@
 
   /** armsUp 0..1 raises both arms ("hooray!"); dy moves them with the body. */
   function drawArms(ctx, g, kind, t, armsUp, dy) {
-    if (kind === 'none') return;
+    if (kind === 'none') return null;
     const len = g.r2 * 1.45;
     const y = g.y2 - g.r2 * 0.15 + dy;
     const up = armsUp * 0.85;
@@ -419,10 +451,13 @@
     const left = { x: g.cx - g.r2 * 0.82, y, a: Math.PI + 0.38 + up - shake };
     const right = { x: g.cx + g.r2 * 0.82, y, a: -0.38 - up + shake };
     if (kind === 'wave') right.a = -1.05 + Math.sin(t * 5) * 0.32 - armsUp * 0.25;
-    for (const arm of [left, right]) {
+    const ends = {};
+    for (const [side, arm] of [['left', left], ['right', right]]) {
       const end = stick(ctx, arm.x, arm.y, arm.a, len, Math.max(2, g.r2 * 0.075));
       if (kind === 'mittens') mitten(ctx, end.x, end.y, arm.a, g.r2 * 0.22);
+      ends[side] = { x: end.x, y: end.y, a: arm.a };
     }
+    return ends; // where the hands are, for things to hold
   }
 
   function stick(ctx, x, y, a, len, width) {
@@ -470,7 +505,13 @@
     const r = g.r2 * 0.085;
     for (let i = 0; i < 3; i++) {
       const y = g.y2 - g.r2 * 0.42 + i * g.r2 * 0.42 + dy;
-      if (kind === 'red') {
+      if (kind === 'gold') {
+        const gold = ctx.createRadialGradient(g.cx - r * 0.3, y - r * 0.3, 0, g.cx, y, r * 1.1);
+        gold.addColorStop(0, '#fff1a8');
+        gold.addColorStop(1, '#d49b1c');
+        ctx.fillStyle = gold;
+        circle(ctx, g.cx, y, r * 1.1);
+      } else if (kind === 'red') {
         ctx.fillStyle = '#e53935';
         circle(ctx, g.cx, y, r * 1.1);
         ctx.fillStyle = '#9e1f1c';
@@ -541,6 +582,14 @@
     } else if (eyes === 'wink') {
       squash(() => coal(ctx, left, ey, s));
       closedEye(right);
+    } else if (eyes === 'hearts') {
+      squash(() => {
+        for (const cx of [left, right]) heart(ctx, cx, ey + s * 0.15, s * 2.0, '#e8334a');
+      });
+    } else if (eyes === 'stars') {
+      squash(() => {
+        for (const cx of [left, right]) starShape(ctx, cx, ey, s * 1.6, s * 0.7, '#f5b301');
+      });
     } else if (eyes === 'glasses') {
       ctx.strokeStyle = '#111';
       ctx.lineWidth = s * 0.35;
@@ -627,6 +676,22 @@
       ctx.beginPath();
       ctx.ellipse(x, my + r * 0.17, mw * 0.42, r * 0.07, 0, 0, TAU);
       ctx.fill();
+    } else if (mouth === 'tongue') {
+      const my = y + r * 0.38, mw = r * 0.3;
+      ctx.strokeStyle = '#2a1d22';
+      ctx.lineWidth = r * 0.06;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - mw, my - r * 0.05);
+      ctx.quadraticCurveTo(x, my + r * 0.12, x + mw, my - r * 0.05);
+      ctx.stroke();
+      ctx.fillStyle = '#ff6f7d';
+      ctx.beginPath();
+      ctx.moveTo(x + r * 0.02, my + r * 0.03);
+      ctx.quadraticCurveTo(x + r * 0.03, my + r * 0.3, x + r * 0.15, my + r * 0.27);
+      ctx.quadraticCurveTo(x + r * 0.25, my + r * 0.22, x + r * 0.2, my);
+      ctx.closePath();
+      ctx.fill();
     } else if (mouth === 'oh') {
       ctx.fillStyle = '#3b2229';
       ctx.beginPath();
@@ -640,6 +705,16 @@
     blue: ['#3a72e0', '#2850a6'],
     green: ['#2fa35e', '#1e7543'],
     striped: ['#e0403a', '#a82a25'],
+    yellow: ['#f2c230', '#c99a16'],
+    purple: ['#8a52d6', '#6236a8'],
+    xmas: ['#2fa35e', '#1e7543'],
+    rainbow: ['#e0403a', '#a82a25'],
+  };
+  // Scarves with stripes, and the colours the stripes cycle through
+  const STRIPES = {
+    striped: ['rgba(255,255,255,0.9)'],
+    xmas: ['#e0403a', '#ffffff'],
+    rainbow: ['#f2a03a', '#f2d23a', '#3aa35e', '#3a72e0', '#8a52d6', '#e0403a'],
   };
 
   function drawScarf(ctx, g, kind) {
@@ -673,14 +748,22 @@
     for (const path of [tail, band]) {
       ctx.fillStyle = path === tail ? dark : color;
       ctx.fill(path);
-      if (kind === 'striped') {
+      const stripes = STRIPES[kind];
+      if (stripes) {
         ctx.save();
         ctx.clip(path);
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        const wide = kind === 'rainbow';
+        let k = 0;
         if (path === band) {
-          for (let sx = x - halfW; sx < x + halfW; sx += r * 0.3) ctx.fillRect(sx, y - h, r * 0.13, h * 3);
+          for (let sx = x - halfW; sx < x + halfW; sx += r * (wide ? 0.17 : 0.3)) {
+            ctx.fillStyle = stripes[k++ % stripes.length];
+            ctx.fillRect(sx, y - h, r * (wide ? 0.17 : 0.13), h * 3);
+          }
         } else {
-          for (let sy = ty + tl * 0.15; sy < ty + tl; sy += tl * 0.25) ctx.fillRect(tx - tw, sy, tw * 2.5, tl * 0.09);
+          for (let sy = ty + tl * 0.15; sy < ty + tl; sy += tl * (wide ? 0.14 : 0.25)) {
+            ctx.fillStyle = stripes[k++ % stripes.length];
+            ctx.fillRect(tx - tw, sy, tw * 2.5, tl * (wide ? 0.14 : 0.09));
+          }
         }
         ctx.restore();
       }
@@ -706,6 +789,12 @@
     ctx.translate(x + lift * r * 0.25, y - r * 0.7 - lift * r * 0.75);
     ctx.rotate(-0.1 - lift * 0.35);
     ctx.translate(-x, -(y - r * 0.7));
+    const extra = Snow.WARDROBE && Snow.WARDROBE.hats[kind];
+    if (extra) {
+      extra(ctx, x, y, r);
+      ctx.restore();
+      return;
+    }
 
     if (kind === 'bucket') {
       const y0 = y - r * 0.6, top = y0 - r * 1.05, wb = r * 0.82, wt = r * 0.58;
@@ -945,6 +1034,15 @@
     ctx.closePath();
   }
   Snow.roundRect = roundRect;
+
+  function heart(ctx, x, y, size, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y + size * 0.45);
+    ctx.bezierCurveTo(x - size * 0.9, y - size * 0.1, x - size * 0.45, y - size * 0.75, x, y - size * 0.3);
+    ctx.bezierCurveTo(x + size * 0.45, y - size * 0.75, x + size * 0.9, y - size * 0.1, x, y + size * 0.45);
+    ctx.fill();
+  }
 
   function starShape(ctx, x, y, outer, inner, color) {
     ctx.fillStyle = color;

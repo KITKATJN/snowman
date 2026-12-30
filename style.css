@@ -189,6 +189,20 @@ html, body {
 }
 .chip.selected { border-color: var(--accent); background: #fff3ec; color: var(--accent-dark); }
 
+/* Choices: two rows that scroll sideways, so even 17 hats don't push the snowman off screen */
+#options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  justify-content: start;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 16px;
+}
+#options::-webkit-scrollbar { display: none; }
+#options .chip { white-space: nowrap; }
+
 /* Arrows on rows that scroll sideways, so it's clear there is more */
 .scroller { position: relative; margin: 0 -16px; }
 .scroller > .tabs, .scroller > .chips.scroll { margin: 0; }

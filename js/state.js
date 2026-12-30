@@ -3,22 +3,41 @@
 (function () {
   const Snow = (window.Snow = window.Snow || {});
 
-  /** Every part and its choices. The index of a choice is what goes into the link. */
+  /**
+   * Every part and its choices. The index of a choice is what goes into the link, so these lists
+   * only ever grow at the end: links people already sent must keep showing the same snowman.
+   */
   Snow.OPTIONS = {
-    hat: ['bucket', 'pompom', 'santa', 'top', 'none'],
-    scarf: ['red', 'blue', 'green', 'striped', 'none'],
-    eyes: ['coal', 'cartoon', 'happy', 'wink', 'glasses'],
+    hat: ['bucket', 'pompom', 'santa', 'top', 'none', 'sombrero', 'ushanka', 'beret', 'kokoshnik',
+      'tyrolean', 'viking', 'crown', 'cowboy', 'chef', 'party', 'earmuffs', 'straw'],
+    scarf: ['red', 'blue', 'green', 'striped', 'none', 'yellow', 'purple', 'xmas', 'rainbow'],
+    eyes: ['coal', 'cartoon', 'happy', 'wink', 'glasses', 'hearts', 'stars'],
     nose: ['carrot', 'long', 'red', 'none'],
-    mouth: ['smile', 'grin', 'oh', 'none'],
+    mouth: ['smile', 'grin', 'oh', 'none', 'tongue'],
     arms: ['wave', 'sticks', 'mittens', 'none'],
-    buttons: ['coal', 'red', 'none'],
+    buttons: ['coal', 'red', 'none', 'gold'],
     scene: ['night', 'day', 'aurora'],
+    outfit: ['none', 'bowtie', 'tie', 'poncho', 'lei', 'medal', 'cape', 'tutu'],
+    hand: ['none', 'broom', 'sparkler', 'gift', 'candycane', 'balloon', 'cocoa'],
+    city: ['none', 'paris', 'barcelona', 'berlin', 'london', 'moscow', 'tokyo', 'newyork', 'rome'],
   };
+  /** Order in the link (append-only, like the lists above). */
   Snow.PARTS = Object.keys(Snow.OPTIONS);
+  /** The parts in version-1 links, which had no outfit, hand or city yet. */
+  const PARTS_V1 = ['hat', 'scarf', 'eyes', 'nose', 'mouth', 'arms', 'buttons', 'scene'];
+  /** Order of the tabs on screen. */
+  Snow.TABS = ['hat', 'scarf', 'outfit', 'hand', 'eyes', 'nose', 'mouth', 'arms', 'buttons', 'city', 'scene'];
+
+  /** Choices in the order to show them: "none" goes last, unless it's the natural first choice. */
+  Snow.optionOrder = function (part) {
+    const list = Snow.OPTIONS[part].map((_, i) => i);
+    if (Snow.OPTIONS[part][0] === 'none') return list;
+    return list.filter((i) => Snow.OPTIONS[part][i] !== 'none').concat(list.filter((i) => Snow.OPTIONS[part][i] === 'none'));
+  };
 
   Snow.LIMITS = { to: 30, msg: 140, from: 30 };
 
-  const VERSION = 1;
+  const VERSION = 2;
 
   /** sizes: bottom ball is 100, the other two are a percentage of it. */
   Snow.newSnowman = function () {
@@ -34,23 +53,32 @@
 
   // Without these it doesn't look like a snowman any more; a hat and a scarf may be skipped.
   const ALWAYS = ['eyes', 'nose', 'mouth', 'arms', 'buttons'];
+  // Extras: often there, but not always, so random snowmen don't all look overloaded.
+  const SOMETIMES = { outfit: 0.45, hand: 0.4, city: 0.35 }; // chance of "none"
 
   Snow.randomLook = function (snowman) {
     for (const part of Snow.PARTS) {
-      let choices = Snow.OPTIONS[part].map((_, i) => i);
-      if (ALWAYS.includes(part)) choices = choices.filter((i) => Snow.OPTIONS[part][i] !== 'none');
+      const all = Snow.OPTIONS[part].map((_, i) => i);
+      const some = all.filter((i) => Snow.OPTIONS[part][i] !== 'none');
+      let choices = all;
+      if (ALWAYS.includes(part)) choices = some;
+      if (part in SOMETIMES) {
+        const none = Snow.OPTIONS[part].indexOf('none');
+        choices = Math.random() < SOMETIMES[part] ? [none] : some;
+      }
       snowman.look[part] = choices[Math.floor(Math.random() * choices.length)];
     }
   };
 
   // ---------- Link format ----------
-  // [version, middle%, head%, hat, scarf, eyes, nose, mouth, arms, buttons, scene, to, msg, from]
-  // → JSON → UTF-8 → base64url (safe in URLs, survives messengers).
+  // Version 2: [2, middle%, head%, to, msg, from, ...one number per part in Snow.PARTS order]
+  //   New parts are added at the end; an older link simply has fewer numbers (= "none").
+  // Version 1: [1, middle%, head%, hat, scarf, eyes, nose, mouth, arms, buttons, scene, to, msg, from]
+  // Both → JSON → UTF-8 → base64url (safe in URLs, survives messengers).
 
   Snow.encode = function (s) {
-    const data = [VERSION, s.sizes[1], s.sizes[2]];
+    const data = [VERSION, s.sizes[1], s.sizes[2], s.to, s.msg, s.from];
     for (const part of Snow.PARTS) data.push(s.look[part]);
-    data.push(s.to, s.msg, s.from);
     return toBase64Url(JSON.stringify(data));
   };
 
@@ -58,13 +86,16 @@
   Snow.decode = function (code) {
     try {
       const data = JSON.parse(fromBase64Url(code));
-      if (!Array.isArray(data) || data[0] !== VERSION) return null;
+      if (!Array.isArray(data) || (data[0] !== 1 && data[0] !== 2)) return null;
       const s = Snow.newSnowman();
       s.sizes = [100, clampInt(data[1], 35, 92, 74), clampInt(data[2], 25, 85, 54)];
-      Snow.PARTS.forEach((part, i) => {
-        s.look[part] = clampInt(data[3 + i], 0, Snow.OPTIONS[part].length - 1, 0);
+      const v1 = data[0] === 1;
+      const parts = v1 ? PARTS_V1 : Snow.PARTS;
+      const looksAt = v1 ? 3 : 6;
+      const textAt = v1 ? 3 + PARTS_V1.length : 3;
+      parts.forEach((part, i) => {
+        s.look[part] = clampInt(data[looksAt + i], 0, Snow.OPTIONS[part].length - 1, 0);
       });
-      const textAt = 3 + Snow.PARTS.length;
       s.to = cleanText(data[textAt], Snow.LIMITS.to);
       s.msg = cleanText(data[textAt + 1], Snow.LIMITS.msg);
       s.from = cleanText(data[textAt + 2], Snow.LIMITS.from);

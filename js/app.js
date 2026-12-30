@@ -37,7 +37,10 @@
     langCurrent: $('#langCurrent'),
   };
 
-  const PART_ICONS = { hat: '🎩', scarf: '🧣', eyes: '👀', nose: '🥕', mouth: '😊', arms: '🖐️', buttons: '⚫', scene: '🌌' };
+  const PART_ICONS = {
+    hat: '🎩', scarf: '🧣', outfit: '👔', hand: '🎁', eyes: '👀', nose: '🥕', mouth: '😊',
+    arms: '🖐️', buttons: '⚫', city: '🏙️', scene: '🌌',
+  };
 
   // The public counter stays hidden until this many people have really built a snowman:
   // a big number makes people want to join, a tiny one doesn't.
@@ -333,6 +336,7 @@
   }
   const updateTabsHint = setupScroller(ui.tabs);
   const updateSuggestionsHint = setupScroller(ui.suggestions);
+  const updateOptionsHint = setupScroller(ui.options);
 
   /** The first time the dress-up row appears, it slides a little to show it scrolls. */
   let nudged = false;
@@ -363,7 +367,7 @@
 
   function buildTabs() {
     ui.tabs.textContent = '';
-    for (const p of Snow.PARTS) {
+    for (const p of Snow.TABS) {
       const tab = document.createElement('button');
       tab.type = 'button';
       tab.className = 'tab';
@@ -375,6 +379,7 @@
       tab.addEventListener('click', () => {
         part = p;
         renderOptions();
+        ui.options.scrollLeft = 0;
       });
       ui.tabs.appendChild(tab);
     }
@@ -388,7 +393,8 @@
       tab.setAttribute('aria-selected', String(active));
     }
     ui.options.textContent = '';
-    Snow.OPTIONS[part].forEach((name, i) => {
+    Snow.optionOrder(part).forEach((i) => {
+      const name = Snow.OPTIONS[part][i];
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'chip' + (snowman.look[part] === i ? ' selected' : '');
@@ -399,6 +405,7 @@
       });
       ui.options.appendChild(chip);
     });
+    requestAnimationFrame(updateOptionsHint);
   }
 
   $('#randomBtn').addEventListener('click', () => {
@@ -503,7 +510,8 @@
     const groundY = textTop - 30;
     const areaTop = 80;
     const scene = Snow.lookName(snowman, 'scene');
-    Snow.drawScene(x, { w, h, dpr: 1, scene, horizon: groundY - 170, groundY, areaTop, t: 1.2 }, {});
+    const city = Snow.lookName(snowman, 'city');
+    Snow.drawScene(x, { w, h, dpr: 1, scene, city, horizon: groundY - 170, groundY, areaTop, t: 1.2 }, {});
     const cx = w * 0.55;
     const R = Snow.fitSnowman(snowman.sizes, groundY - areaTop, 2 * Math.min(cx, w - cx) * 0.95);
     Snow.drawSnowman(x, { cx, groundY, R, snowman, t: 0.3 });
@@ -618,7 +626,8 @@
       const scene = Snow.lookName(snowman, 'scene');
       const groundY = area.bottom - 6;
       const horizon = groundY - Math.min(90, (groundY - area.top) * 0.28);
-      Snow.drawScene(ctx, { w: W, h: H, dpr, scene, horizon, groundY, areaTop: area.top, t: time });
+      const city = Snow.lookName(snowman, 'city');
+      Snow.drawScene(ctx, { w: W, h: H, dpr, scene, city, horizon, groundY, areaTop: area.top, t: time });
       const cx = W < 600 ? W * 0.56 : W / 2;
       // 10% headroom, so jumps and tricks stay on screen.
       const R = Math.min(
